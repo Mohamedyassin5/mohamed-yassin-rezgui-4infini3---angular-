@@ -1,0 +1,33 @@
+<div class="container mt-4">
+  <a routerLink="/suggestions" class="btn btn-secondary mb-3">
+    ← Retour à la liste
+  </a>
+
+  <div *ngIf="suggestion" class="card p-4">
+    <h2 class="mb-3">{{ suggestion.title }}</h2>
+    
+    <div class="mb-3">
+      <span class="badge bg-info me-2">{{ suggestion.category }}</span>
+      <span *ngIf="suggestion.status === 'acceptee'" class="badge bg-success">ACCEPTÉE ✔</span>
+      <span *ngIf="suggestion.status === 'refusee'" class="badge bg-danger">REFUSÉ ❌</span>
+      <span *ngIf="suggestion.status === 'en_attente'" class="badge bg-secondary">EN ATTENTE ⏳</span>
+      <span *ngIf="suggestion.favorite" class="badge bg-warning">Favori ⭐</span>
+    </div>
+
+    <p class="mb-3">{{ suggestion.description }}</p>
+    
+    <div class="mb-3">
+      <small class="text-muted">Date: {{ suggestion.date | date:'dd MMM yyyy' }}</small>
+    </div>
+
+    <div *ngIf="suggestion.likes !== undefined" class="mb-3">
+      <strong>Likes: </strong>{{ suggestion.likes }}
+    </div>
+  </div>
+
+  <div *ngIf="!suggestion" class="alert alert-warning">
+    <p>Suggestion non trouvée.</p>
+    <a routerLink="/suggestions" class="btn btn-primary">Retour à la liste</a>
+  </div>
+</div>
+

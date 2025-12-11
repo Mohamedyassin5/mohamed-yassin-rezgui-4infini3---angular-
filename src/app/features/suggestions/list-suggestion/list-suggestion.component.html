@@ -1,0 +1,53 @@
+<div class="container mt-4">
+
+  <h2 class="text-center">Liste des suggestions</h2>
+
+  <!-- Bar de recherche -->
+  <input type="text"
+    class="form-control mb-3"
+    placeholder="Rechercher une suggestion (titre ou catégorie)"
+    [(ngModel)]="searchTerm">
+
+  <!-- Liste -->
+  <div *ngFor="let s of filteredSuggestions" class="card mb-3">
+    
+    <!-- En-tête de la carte -->
+    <div class="card-header">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h4 class="card-title">{{ s.title }}</h4>
+        <div class="badges-group">
+          <span class="badge bg-info me-1">{{ s.category }}</span>
+          <span *ngIf="s.status === 'acceptee'" class="badge bg-success">ACCEPTÉE ✔</span>
+          <span *ngIf="s.status === 'refusee'" class="badge bg-danger">REFUSÉ ❌</span>
+          <span *ngIf="s.status === 'en_attente'" class="badge bg-secondary">EN ATTENTE ⏳</span>
+          <span *ngIf="s.favorite" class="badge bg-warning">Favori ⭐</span>
+        </div>
+      </div>
+      <small class="text-muted">📅 {{ s.date | date:'dd MMM yyyy' }}</small>
+    </div>
+
+    <!-- Corps de la carte -->
+    <div class="card-body">
+      <p class="card-description">{{ s.description }}</p>
+    </div>
+
+    <!-- Actions de la carte -->
+    <div class="card-footer" *ngIf="s.status !== 'refusee'">
+      <div class="actions-group">
+        <button class="btn btn-primary me-2" (click)="like(s)">
+          👍 Like ({{ s.likes || 0 }})
+        </button>
+        <button class="btn btn-warning me-2"
+                (click)="addToFavorites(s)"
+                [disabled]="s.favorite">
+          ⭐ {{ s.favorite ? 'Déjà favori' : 'Ajouter aux favoris' }}
+        </button>
+        <a [routerLink]="['/suggestions', s.id]" class="btn btn-info">
+          📋 Details
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
