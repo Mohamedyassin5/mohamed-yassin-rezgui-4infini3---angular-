@@ -1,57 +1,94 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { Suggestion } from '../../../models/suggestion';
+import { SuggestionService } from '../../../core/services/suggestion.service';
 
 @Component({
   selector: 'app-list-suggestion',
   templateUrl: './list-suggestion.component.html',
   styleUrl: './list-suggestion.component.css'
 })
-export class ListSuggestionComponent {
+export class ListSuggestionComponent implements OnInit {
   searchTerm: string = '';
-  suggestions: Suggestion[] = [ 
-  { 
-    id: 1, 
-    title: 'Organiser une journée team building', 
-    description: 'Suggestion pour organiser une journée de team building pour renforcer les liens entre les membres de l\'équipe.', 
-    category: 'Événements', 
-    date: new Date('2025-01-20'), 
-    status: 'acceptee' 
-  }, 
-  { 
-    id: 2, 
-    title: 'Améliorer le système de réservation', 
-    description: 'Proposition pour améliorer la gestion des réservations en ligne avec un système de confirmation automatique.', 
-    category: 'Technologie', 
-    date: new Date('2025-01-15'), 
-    status: 'refusee' 
-  }, 
-  { 
-    id: 3, 
-    title: 'Créer un système de récompenses', 
-    description: 'Mise en place d\'un programme de récompenses pour motiver les employés et reconnaître leurs efforts.', 
-    category: 'Ressources Humaines', 
-    date: new Date('2025-01-25'), 
-    status: 'refusee' 
-  }, 
-  { 
-    id: 4, 
-    title: 'Moderniser l\'interface utilisateur', 
-    description: 'Refonte complète de l\'interface utilisateur pour une meilleure expérience utilisateur.', 
-    category: 'Technologie', 
-    date: new Date('2025-01-30'), 
-    status: 'en_attente' 
-  }, 
-  { 
-    id: 5, 
-    title: 'Formation à la sécurité informatique', 
-    description: 'Organisation d\'une formation sur les bonnes pratiques de sécurité informatique pour tous les employés.', 
-    category: 'Formation', 
-    date: new Date('2025-02-05'), 
-    status: 'acceptee' 
-  }]; 
+  suggestions: Suggestion[] = [];
 
-  like(s: Suggestion) {
-    s.likes!++;
+  constructor(
+    private suggestionService: SuggestionService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    this.loadSuggestions();
+  }
+
+  loadSuggestions(): void {
+    this.suggestionService.getSuggestionsFromApi().subscribe({
+      next: (data) => {
+        // Convert date strings to Date objects
+        this.suggestions = data.map(s => ({
+          ...s,
+          date: new Date(s.date)
+        }));
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des suggestions:', error);
+      }
+    });
+  }
+
+  like(s: Suggestion): void {
+    // Empêcher les clics multiples pendant le chargement
+    if (s.isLiking) return;
+    
+    s.isLiking = true;
+    const currentLikes = s.nbLikes || 0;
+    
+    // Le backend incrémente automatiquement, on met à jour l'UI optimistiquement
+    s.nbLikes = currentLikes + 1;
+    
+    this.suggestionService.updateNbLikes(s.id, s.nbLikes).subscribe({
+      next: (response) => {
+        // Le backend retourne { success: true, suggestion: {...} }
+        if (response.suggestion && response.suggestion.nbLikes !== undefined) {
+          s.nbLikes = response.suggestion.nbLikes;
+        } else {
+          // Fallback : recharger la suggestion depuis le serveur
+          this.suggestionService.getSuggestionById(s.id).subscribe({
+            next: (updatedSuggestion) => {
+              s.nbLikes = updatedSuggestion.nbLikes || s.nbLikes;
+            },
+            error: (error) => {
+              console.error('Erreur lors de la récupération de la suggestion:', error);
+            }
+          });
+        }
+        s.isLiking = false;
+      },
+      error: (error) => {
+        console.error('Erreur lors de la mise à jour des likes:', error);
+        // Revenir à la valeur précédente en cas d'erreur
+        s.nbLikes = currentLikes;
+        s.isLiking = false;
+        // Afficher un message d'erreur à l'utilisateur
+        alert('Erreur lors de la mise à jour des likes. Veuillez réessayer.');
+      }
+    });
+  }
+
+  deleteSuggestion(id: number): void {
+    if (confirm('Êtes-vous sûr de vouloir supprimer cette suggestion ?')) {
+      this.suggestionService.deleteSuggestion(id).subscribe({
+        next: () => {
+          // Recharger la liste après suppression
+          this.loadSuggestions();
+          // Redirection vers la liste
+          this.router.navigate(['/suggestions']);
+        },
+        error: (error) => {
+          console.error('Erreur lors de la suppression:', error);
+        }
+      });
+    }
   }
 
   addToFavorites(s: Suggestion) {

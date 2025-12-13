@@ -1,8 +1,62 @@
+/* ============================================
+   Footer Component - Design Moderne
+============================================ */
+
 footer {
+  background: linear-gradient(135deg, var(--secondary-color) 0%, #1a1f3a 100%);
+  color: var(--white);
   text-align: center;
-  padding: 12px;
-  margin-top: 20px;
-  background: #f1f1f1;
-  color: #555;
-  font-size: 0.9rem;
+  padding: 2rem 1rem;
+  margin-top: 4rem;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary-color), var(--accent-color), var(--primary-color));
+  background-size: 200% 100%;
+  animation: gradientShift 3s ease infinite;
+}
+
+@keyframes gradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+footer p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+footer p::before {
+  content: "✨ ";
+}
+
+footer p::after {
+  content: " ✨";
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  footer {
+    padding: 1.5rem 1rem;
+    margin-top: 2rem;
+  }
+
+  footer p {
+    font-size: 0.875rem;
+  }
 }

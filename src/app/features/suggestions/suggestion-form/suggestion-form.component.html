@@ -1,0 +1,186 @@
+<div class="container">
+  <div class="form-header">
+    <a routerLink="/suggestions" class="btn-back">
+      <span>←</span>
+      <span>Retour</span>
+    </a>
+    <h2>
+      <span *ngIf="isEditMode">✏️</span>
+      <span *ngIf="!isEditMode">➕</span>
+      {{ isEditMode ? 'Modifier une suggestion' : 'Ajouter une nouvelle suggestion' }}
+    </h2>
+    <p class="form-subtitle">
+      {{ isEditMode ? 'Modifiez les informations de votre suggestion' : 'Remplissez le formulaire ci-dessous pour proposer votre idée' }}
+    </p>
+  </div>
+
+  <form [formGroup]="suggestionForm" (ngSubmit)="onSubmit()" class="suggestion-form">
+    
+    <!-- Section Informations principales -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-icon">📝</span>
+        <h3>Informations principales</h3>
+      </div>
+
+      <div class="form-grid">
+        <!-- Titre -->
+        <div class="form-group full-width">
+          <label for="title">
+            <span class="label-icon">📌</span>
+            Titre <span class="required">*</span>
+          </label>
+          <input 
+            type="text" 
+            id="title" 
+            formControlName="title" 
+            class="form-control"
+            placeholder="Ex: Améliorer les espaces de travail"
+            [class.is-invalid]="title?.invalid && title?.touched"
+            [class.is-valid]="title?.valid && title?.touched">
+          <div *ngIf="title?.invalid && title?.touched" class="invalid-feedback">
+            <div *ngIf="title?.errors?.['required']">⚠️ Le titre est obligatoire.</div>
+            <div *ngIf="title?.errors?.['minlength']">⚠️ Le titre doit contenir au minimum 5 caractères.</div>
+            <div *ngIf="title?.errors?.['invalidTitle']">⚠️ Le titre doit commencer par une majuscule et ne contenir que des lettres.</div>
+          </div>
+          <div *ngIf="title?.valid && title?.touched" class="valid-feedback">
+            ✓ Titre valide
+          </div>
+          <small class="form-hint">Commencez par une majuscule, minimum 5 caractères</small>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label for="description">
+            <span class="label-icon">📄</span>
+            Description <span class="required">*</span>
+          </label>
+          <textarea 
+            id="description" 
+            formControlName="description" 
+            class="form-control"
+            placeholder="Décrivez votre suggestion en détail..."
+            rows="6"
+            [class.is-invalid]="description?.invalid && description?.touched"
+            [class.is-valid]="description?.valid && description?.touched"></textarea>
+          <div class="char-counter">
+            {{ description?.value?.length || 0 }} / 30 caractères minimum
+          </div>
+          <div *ngIf="description?.invalid && description?.touched" class="invalid-feedback">
+            <div *ngIf="description?.errors?.['required']">⚠️ La description est obligatoire.</div>
+            <div *ngIf="description?.errors?.['minlength']">⚠️ La description doit contenir au minimum 30 caractères.</div>
+          </div>
+          <div *ngIf="description?.valid && description?.touched" class="valid-feedback">
+            ✓ Description valide
+          </div>
+          <small class="form-hint">Décrivez votre suggestion de manière détaillée (minimum 30 caractères)</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Classification -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-icon">🏷️</span>
+        <h3>Classification</h3>
+      </div>
+
+      <div class="form-grid">
+        <!-- Catégorie -->
+        <div class="form-group">
+          <label for="category">
+            <span class="label-icon">📂</span>
+            Catégorie <span class="required">*</span>
+          </label>
+          <select 
+            id="category" 
+            formControlName="category" 
+            class="form-control"
+            [class.is-invalid]="category?.invalid && category?.touched"
+            [class.is-valid]="category?.valid && category?.touched">
+            <option value="">-- Sélectionnez une catégorie --</option>
+            <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+          </select>
+          <div *ngIf="category?.invalid && category?.touched" class="invalid-feedback">
+            <div *ngIf="category?.errors?.['required']">⚠️ La catégorie est obligatoire.</div>
+          </div>
+          <div *ngIf="category?.valid && category?.touched" class="valid-feedback">
+            ✓ Catégorie sélectionnée
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Informations système -->
+    <div class="form-section readonly-section">
+      <div class="section-header">
+        <span class="section-icon">ℹ️</span>
+        <h3>Informations système</h3>
+        <span class="section-badge">Lecture seule</span>
+      </div>
+
+      <div class="form-grid">
+        <!-- Date -->
+        <div class="form-group">
+          <label for="date">
+            <span class="label-icon">📅</span>
+            Date de création
+          </label>
+          <input 
+            type="text" 
+            id="date" 
+            formControlName="date" 
+            class="form-control readonly-field"
+            readonly
+            [value]="formattedDate">
+          <small class="form-hint">Date automatique du système</small>
+        </div>
+
+        <!-- Status -->
+        <div class="form-group">
+          <label for="status">
+            <span class="label-icon">📊</span>
+            Statut
+          </label>
+          <input 
+            type="text" 
+            id="status" 
+            formControlName="status" 
+            class="form-control readonly-field"
+            readonly>
+          <small class="form-hint">Statut par défaut : En attente</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boutons d'action -->
+    <div class="form-actions">
+      <button 
+        type="submit" 
+        class="btn-submit"
+        [disabled]="suggestionForm.invalid || isSubmitting">
+        <span *ngIf="!isSubmitting">
+          <span *ngIf="isEditMode">💾</span>
+          <span *ngIf="!isEditMode">✅</span>
+        </span>
+        <span *ngIf="isSubmitting" class="spinner-small"></span>
+        <span>{{ isSubmitting ? 'Enregistrement...' : (isEditMode ? 'Enregistrer les modifications' : 'Soumettre la suggestion') }}</span>
+      </button>
+      <a routerLink="/suggestions" class="btn-cancel">
+        <span>❌</span>
+        <span>Annuler</span>
+      </a>
+    </div>
+
+    <!-- Indicateur de validation -->
+    <div *ngIf="suggestionForm.invalid && suggestionForm.touched" class="form-status invalid">
+      <span>⚠️</span>
+      <span>Veuillez corriger les erreurs avant de soumettre</span>
+    </div>
+    <div *ngIf="suggestionForm.valid && suggestionForm.touched" class="form-status valid">
+      <span>✓</span>
+      <span>Formulaire valide, vous pouvez soumettre</span>
+    </div>
+
+  </form>
+</div>

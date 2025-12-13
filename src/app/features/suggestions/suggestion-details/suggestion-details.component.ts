@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Suggestion } from '../../../models/suggestion';
+import { SuggestionService } from '../../../core/services/suggestion.service';
 
 @Component({
   selector: 'app-suggestion-details',
@@ -10,60 +11,89 @@ import { Suggestion } from '../../../models/suggestion';
 export class SuggestionDetailsComponent implements OnInit {
   suggestion: Suggestion | undefined;
   suggestionId: number | null = null;
+  isLoading: boolean = true;
+  isLiking: boolean = false;
 
-  // Same suggestions data as in ListSuggestionComponent
-  // In a real application, this would come from a service
-  private suggestions: Suggestion[] = [ 
-    { 
-      id: 1, 
-      title: 'Organiser une journée team building', 
-      description: 'Suggestion pour organiser une journée de team building pour renforcer les liens entre les membres de l\'équipe.', 
-      category: 'Événements', 
-      date: new Date('2025-01-20'), 
-      status: 'acceptee' 
-    }, 
-    { 
-      id: 2, 
-      title: 'Améliorer le système de réservation', 
-      description: 'Proposition pour améliorer la gestion des réservations en ligne avec un système de confirmation automatique.', 
-      category: 'Technologie', 
-      date: new Date('2025-01-15'), 
-      status: 'refusee' 
-    }, 
-    { 
-      id: 3, 
-      title: 'Créer un système de récompenses', 
-      description: 'Mise en place d\'un programme de récompenses pour motiver les employés et reconnaître leurs efforts.', 
-      category: 'Ressources Humaines', 
-      date: new Date('2025-01-25'), 
-      status: 'refusee' 
-    }, 
-    { 
-      id: 4, 
-      title: 'Moderniser l\'interface utilisateur', 
-      description: 'Refonte complète de l\'interface utilisateur pour une meilleure expérience utilisateur.', 
-      category: 'Technologie', 
-      date: new Date('2025-01-30'), 
-      status: 'en_attente' 
-    }, 
-    { 
-      id: 5, 
-      title: 'Formation à la sécurité informatique', 
-      description: 'Organisation d\'une formation sur les bonnes pratiques de sécurité informatique pour tous les employés.', 
-      category: 'Formation', 
-      date: new Date('2025-02-05'), 
-      status: 'acceptee' 
-    }
-  ];
-
-  constructor(private route: ActivatedRoute) {}
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private suggestionService: SuggestionService
+  ) {}
 
   ngOnInit(): void {
     // Récupérer l'id avec le service ActivatedRoute
     this.route.params.subscribe(params => {
       this.suggestionId = +params['id'];
-      this.suggestion = this.suggestions.find(s => s.id === this.suggestionId);
+      this.loadSuggestion();
     });
+  }
+
+  loadSuggestion(): void {
+    if (this.suggestionId) {
+      this.isLoading = true;
+      this.suggestionService.getSuggestionById(this.suggestionId).subscribe({
+        next: (data) => {
+          this.suggestion = {
+            ...data,
+            date: new Date(data.date)
+          };
+          this.isLoading = false;
+        },
+        error: (error) => {
+          console.error('Erreur lors du chargement de la suggestion:', error);
+          this.isLoading = false;
+        }
+      });
+    }
+  }
+
+  likeSuggestion(): void {
+    if (!this.suggestion || this.isLiking) return;
+    
+    this.isLiking = true;
+    const currentLikes = this.suggestion.nbLikes || 0;
+    
+    // Le backend incrémente automatiquement, on met à jour l'UI optimistiquement
+    this.suggestion.nbLikes = currentLikes + 1;
+    
+    this.suggestionService.updateNbLikes(this.suggestion.id, this.suggestion.nbLikes).subscribe({
+      next: (response) => {
+        // Le backend retourne { success: true, suggestion: {...} }
+        if (response.suggestion && response.suggestion.nbLikes !== undefined) {
+          this.suggestion!.nbLikes = response.suggestion.nbLikes;
+        } else {
+          // Fallback : recharger la suggestion depuis le serveur
+          if (this.suggestionId) {
+            this.suggestionService.getSuggestionById(this.suggestionId).subscribe({
+              next: (updatedSuggestion) => {
+                if (this.suggestion) {
+                  this.suggestion.nbLikes = updatedSuggestion.nbLikes || this.suggestion.nbLikes;
+                }
+              },
+              error: (error) => {
+                console.error('Erreur lors de la récupération de la suggestion:', error);
+              }
+            });
+          }
+        }
+        this.isLiking = false;
+      },
+      error: (error) => {
+        console.error('Erreur lors de la mise à jour des likes:', error);
+        // Revenir à la valeur précédente en cas d'erreur
+        if (this.suggestion) {
+          this.suggestion.nbLikes = currentLikes;
+        }
+        this.isLiking = false;
+        alert('Erreur lors de la mise à jour des likes. Veuillez réessayer.');
+      }
+    });
+  }
+
+  navigateToUpdate(): void {
+    if (this.suggestionId) {
+      this.router.navigate(['/suggestions/edit', this.suggestionId]);
+    }
   }
 }
 

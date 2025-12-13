@@ -1,33 +1,93 @@
-<div class="container mt-4">
-  <a routerLink="/suggestions" class="btn btn-secondary mb-3">
-    ← Retour à la liste
+<div class="container">
+  <a routerLink="/suggestions" class="btn-secondary">
+    <span>←</span>
+    <span>Retour à la liste</span>
   </a>
 
-  <div *ngIf="suggestion" class="card p-4">
-    <h2 class="mb-3">{{ suggestion.title }}</h2>
-    
-    <div class="mb-3">
-      <span class="badge bg-info me-2">{{ suggestion.category }}</span>
-      <span *ngIf="suggestion.status === 'acceptee'" class="badge bg-success">ACCEPTÉE ✔</span>
-      <span *ngIf="suggestion.status === 'refusee'" class="badge bg-danger">REFUSÉ ❌</span>
-      <span *ngIf="suggestion.status === 'en_attente'" class="badge bg-secondary">EN ATTENTE ⏳</span>
-      <span *ngIf="suggestion.favorite" class="badge bg-warning">Favori ⭐</span>
+  <!-- Loading state -->
+  <div *ngIf="isLoading" class="loading-container fade-in">
+    <div class="spinner"></div>
+    <p>Chargement de la suggestion...</p>
+  </div>
+
+  <!-- Suggestion details -->
+  <div *ngIf="suggestion && !isLoading" class="card fade-in">
+    <div class="suggestion-header">
+      <h2>{{ suggestion.title }}</h2>
+      <div class="header-badges">
+        <span class="badge bg-info">{{ suggestion.category }}</span>
+        <span *ngIf="suggestion.status === 'acceptee'" class="badge bg-success">✓ ACCEPTÉE</span>
+        <span *ngIf="suggestion.status === 'refusee'" class="badge bg-danger">✗ REFUSÉ</span>
+        <span *ngIf="suggestion.status === 'en_attente'" class="badge bg-secondary">⏳ EN ATTENTE</span>
+        <span *ngIf="suggestion.favorite" class="badge bg-warning">⭐ Favori</span>
+      </div>
     </div>
 
-    <p class="mb-3">{{ suggestion.description }}</p>
-    
-    <div class="mb-3">
-      <small class="text-muted">Date: {{ suggestion.date | date:'dd MMM yyyy' }}</small>
+    <div class="suggestion-content">
+      <div class="description-section">
+        <h3>📝 Description</h3>
+        <p>{{ suggestion.description }}</p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-icon">📅</span>
+          <div class="info-content">
+            <span class="info-label">Date de création</span>
+            <span class="info-value">{{ suggestion.date | date:'dd MMMM yyyy' }}</span>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-icon">👍</span>
+          <div class="info-content">
+            <span class="info-label">Nombre de likes</span>
+            <span class="info-value">{{ suggestion.nbLikes || 0 }}</span>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-icon">🏷️</span>
+          <div class="info-content">
+            <span class="info-label">Catégorie</span>
+            <span class="info-value">{{ suggestion.category }}</span>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <span class="info-icon">📊</span>
+          <div class="info-content">
+            <span class="info-label">Statut</span>
+            <span class="info-value status-value" [ngClass]="{
+              'status-accepted': suggestion.status === 'acceptee',
+              'status-rejected': suggestion.status === 'refusee',
+              'status-pending': suggestion.status === 'en_attente'
+            }">
+              {{ suggestion.status === 'acceptee' ? 'Acceptée' : 
+                 suggestion.status === 'refusee' ? 'Refusée' : 'En attente' }}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div *ngIf="suggestion.likes !== undefined" class="mb-3">
-      <strong>Likes: </strong>{{ suggestion.likes }}
+    <div class="action-buttons">
+      <button class="btn-like" (click)="likeSuggestion()" [disabled]="isLiking">
+        <span *ngIf="!isLiking">👍</span>
+        <span *ngIf="isLiking" class="spinner-small"></span>
+        <span>{{ isLiking ? 'Mise à jour...' : 'J\'aime (' + (suggestion.nbLikes || 0) + ')' }}</span>
+      </button>
+      <button class="btn-primary" (click)="navigateToUpdate()">
+        <span>✏️</span>
+        <span>Modifier</span>
+      </button>
     </div>
   </div>
 
-  <div *ngIf="!suggestion" class="alert alert-warning">
+  <!-- Error state -->
+  <div *ngIf="!suggestion && !isLoading" class="alert alert-warning fade-in">
     <p>Suggestion non trouvée.</p>
-    <a routerLink="/suggestions" class="btn btn-primary">Retour à la liste</a>
+    <a routerLink="/suggestions" class="btn-primary">Retour à la liste</a>
   </div>
 </div>
 
